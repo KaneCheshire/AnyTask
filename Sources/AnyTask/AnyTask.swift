@@ -15,6 +15,7 @@ public final class AnyTask {
 
     private let onCancel: () -> Void
     private let isCancelledBlock: () -> Bool
+    private let awaitEndedBlock: () async -> Void
     private let hashValueBlock: () -> Int
     private let assertionFailureHandler: (@autoclosure () -> String, StaticString, UInt) -> Void
 
@@ -41,6 +42,7 @@ public final class AnyTask {
         self.options = options
         onCancel = task.cancel
         isCancelledBlock = { task.isCancelled }
+        awaitEndedBlock = { _ = await task.result  }
         hashValueBlock = { task.hashValue }
         self.assertionFailureHandler = assertionFailureHandler
     }
@@ -53,6 +55,13 @@ public final class AnyTask {
     public func cancel() {
         guard !isCancelled else { return assertCancellationIfRequired() }
         onCancel()
+    }
+    
+    /// Awaits the end of the erased task, regardless of success or failure.
+    /// If the task has already completed this will return immediately.
+    /// Since the task is erased, the actual value or error is not returned.
+    public func finished() async {
+        await awaitEndedBlock()
     }
 
     private func assertCancellationIfRequired() {

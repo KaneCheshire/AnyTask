@@ -134,4 +134,19 @@ final class AnyTaskTests: XCTestCase {
         XCTAssertEqual(AnyTask(taskA).hashValue, AnyTask(taskA).hashValue)
         XCTAssertNotEqual(AnyTask(taskA).hashValue, AnyTask(taskB).hashValue)
     }
+    
+    @MainActor func test_Finished() async {
+        let expectationA = XCTestExpectation(description: "taskA")
+        let task = Task { @MainActor in
+            await fulfillment(of: [expectationA], timeout: 1)
+        }
+
+        let expectation = XCTestExpectation(description: "task")
+        Task { @MainActor in
+            await task.erased().finished()
+            expectation.fulfill()
+        }
+        expectationA.fulfill()
+        await fulfillment(of: [expectation], timeout: 1)
+    }
 }
